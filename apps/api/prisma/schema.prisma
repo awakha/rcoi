@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SCHOOL
+  MUNICIPALITY
+  MINISTRY
+  OPERATOR
+  ADMIN
+}
+
+enum SchoolStatus {
+  DRAFT
+  WAITING
+  ACCEPTED
+  RETURNED
+}
+
+enum Exam {
+  EGE
+  OGE
+}
+
+enum Subject {
+  RUSSIAN
+  MATH_BASE
+  MATH_PROFILE
+  SOCIAL
+  INFORMATICS
+  GEOGRAPHY
+  BIOLOGY
+  PHYSICS
+  CHEMISTRY
+  HISTORY
+  LITERATURE
+  FOREIGN
+}
+
+enum DocumentCategory {
+  FORMS
+  SCHEDULE
+  GUIDES
+  DECISIONS
+}
+
+model Municipality {
+  id      Int      @id @default(autoincrement())
+  name    String   @unique
+  center  String
+  lat     Float
+  lon     Float
+  schools School[]
+  ppe     Ppe[]
+  users   User[]
+}
+
+model School {
+  id             Int           @id @default(autoincrement())
+  name           String
+  municipalityId Int
+  municipality   Municipality  @relation(fields: [municipalityId], references: [id])
+  status         SchoolStatus  @default(DRAFT)
+  reviewComment  String?
+  submittedAt    DateTime?
+  /// Последний выданный номер участника. Номера удалённых не используются повторно
+  lastNumber     Int           @default(0)
+  participants   Participant[]
+  users          User[]
+
+  @@unique([municipalityId, name])
+  @@index([municipalityId, status])
+}
+
+/// Участник известен только по коду. ФИО, паспортов и баллов в базе нет
+model Participant {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique
+  schoolId   Int
+  school     School    @relation(fields: [schoolId], references: [id])
+  className  String
+  subjects   Subject[]
+  hasConsent Boolean   @default(false)
+
+  @@index([schoolId, code])
+}
+
+model Ppe {
+  id             Int          @id @default(autoincrement())
+  code           String       @unique
+  address        String
+  municipalityId Int
+  municipality   Municipality @relation(fields: [municipalityId], references: [id])
+  lat            Float
+  lon            Float
+  exams          Exam[]
+  rooms          Int
+  seats          Int
+  isAccessible   Boolean      @default(false)
+  updatedAt      DateTime     @updatedAt
+
+  @@index([municipalityId])
+}
+
+model News {
+  id          Int       @id @default(autoincrement())
+  title       String
+  body        String
+  isPublished Boolean   @default(false)
+  publishedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isPublished, publishedAt(sort: Desc)])
+}
+
+model Document {
+  id          Int              @id @default(autoincrement())
+  title       String
+  category    DocumentCategory
+  body        String
+  isPublished Boolean          @default(false)
+  updatedAt   DateTime         @updatedAt
+  files       DocumentFile[]
+
+  @@index([isPublished, category])
+}
+
+/// Готовый файл, загруженный администратором. Сам файл лежит в хранилище
+model DocumentFile {
+  id         Int      @id @default(autoincrement())
+  documentId Int
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  format     String
+  storageKey String
+
+  @@unique([documentId, format])
+}
+
+model User {
+  id             Int           @id @default(autoincrement())
+  login          String        @unique
+  name           String
+  role           Role
+  passwordHash   String
+  isActive       Boolean       @default(true)
+  municipalityId Int?
+  municipality   Municipality? @relation(fields: [municipalityId], references: [id])
+  schoolId       Int?
+  school         School?       @relation(fields: [schoolId], references: [id])
+  lastLoginAt    DateTime?
+  sessions       Session[]
+  auditEvents    AuditEvent[]
+}
+
+/// В базе лежит только хеш ключа: утечка таблицы не даёт войти в чужой кабинет
+model Session {
+  tokenHash String   @id
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditEvent {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  actorId   Int?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorName String
+  message   String
+
+  @@index([createdAt(sort: Desc)])
+}

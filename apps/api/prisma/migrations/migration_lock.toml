@@ -1,0 +1,2 @@
+# Служебный файл Prisma: вид базы данных
+provider = "postgresql"
