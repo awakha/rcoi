@@ -22,20 +22,19 @@ const NEST = 'node_modules/@nestjs/cli/bin/nest.js';
 const TSC = '../../node_modules/typescript/bin/tsc';
 
 /** Папка и команда, которая работает, пока её не остановят */
-const DEVELOPMENT = [
+const DEVELOPMENT_SERVICES = [
   ['packages/contracts', TSC, '-p', 'tsconfig.build.json', '--watch', '--preserveWatchOutput'],
   ['apps/api', NEST, 'start', '--watch', '--preserveWatchOutput'],
-  ['apps/web', NEXT, 'dev', '--port', SITE_PORT],
 ];
-const PRODUCTION = [
-  ['apps/api', 'dist/main.js'],
-  ['apps/web', NEXT, 'start', '--port', SITE_PORT],
-];
+const PRODUCTION_SERVICES = [['apps/api', 'dist/main.js']];
+const SITE = ['apps/web', NEXT, isProduction ? 'start' : 'dev', '--port', SITE_PORT];
 
 const api = createSettings('apps/api');
 createSettings('apps/web');
 
-for (const port of [SITE_PORT, Number(api.API_PORT ?? 4000)]) await checkPort(port);
+const apiPort = Number(api.API_PORT ?? 4000);
+
+for (const port of [SITE_PORT, apiPort]) await checkPort(port);
 
 const database = await startDatabase(api.DATABASE_URL);
 const children = [];
@@ -49,7 +48,12 @@ try {
   await run('--filter', '@rcoi/api', 'db:migrate');
   await run('--filter', '@rcoi/api', 'db:seed');
 
-  for (const service of isProduction ? PRODUCTION : DEVELOPMENT) keepRunning(...service);
+  for (const service of isProduction ? PRODUCTION_SERVICES : DEVELOPMENT_SERVICES) {
+    keepRunning(...service);
+  }
+  // Сайт берёт данные у сервера, поэтому включается после него
+  await waitForApi();
+  keepRunning(...SITE);
   console.info(`\nСайт откроется через несколько секунд: http://localhost:${SITE_PORT}`);
   console.info('Остановить: Ctrl+C\n');
 } catch (error) {
@@ -86,6 +90,15 @@ function checkPort(port) {
     });
     server.listen(port, () => server.close(resolve));
   });
+}
+
+async function waitForApi() {
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    const response = await fetch(`http://localhost:${apiPort}/api/health`).catch(() => null);
+    if (response?.ok) return;
+    await setTimeout(500);
+  }
+  throw new Error('Сервер не ответил за минуту. Причина написана выше.');
 }
 
 function run(...args) {
