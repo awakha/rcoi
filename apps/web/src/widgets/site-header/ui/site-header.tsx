@@ -27,14 +27,10 @@ export function SiteHeader() {
         >
           <NavLinks className="border-y-3 border-transparent hover:border-b-line aria-[current=page]:border-b-accent" />
         </nav>
-        <div className="ml-auto flex items-center gap-2 max-xs:gap-1 max-xs:in-data-[size=large]:gap-0">
+        <div className="ml-auto flex items-center gap-2 max-xs:gap-1">
           <ThemeToggle />
           <SizeToggle />
-          <ButtonLink
-            href={ROUTES.login}
-            size="sm"
-            className="max-xs:px-3 max-xs:in-data-[size=large]:px-2"
-          >
+          <ButtonLink href={ROUTES.login} size="sm" className="max-xs:px-3">
             Войти
           </ButtonLink>
           <MobileMenu />

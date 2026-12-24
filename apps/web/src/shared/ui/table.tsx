@@ -70,7 +70,7 @@ export function TableCell({ label, className, ...props }: TableCellProps) {
       className={cn(
         'px-3 py-3 last:pr-0 max-md:px-0 max-md:py-1',
         label
-          ? 'max-md:grid max-md:grid-cols-[7.5rem_minmax(0,1fr)] max-md:items-center max-md:gap-3 max-md:before:text-muted max-md:before:content-[attr(data-label)]'
+          ? 'max-md:grid max-md:grid-cols-[7.5rem_minmax(0,1fr)] max-md:wrap-anywhere max-md:items-center max-md:gap-3 max-md:before:text-muted max-md:before:content-[attr(data-label)]'
           : 'max-md:block',
         className,
       )}
