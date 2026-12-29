@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Настройки и данные, которые живут только на своём компьютере
+.env
+.data/
+apps/api/storage/
+apps/api/src/generated/
+
+.DS_Store

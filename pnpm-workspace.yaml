@@ -1,0 +1,18 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Каким пакетам можно запускать свои скрипты при установке
+allowBuilds:
+  '@embedded-postgres/darwin-arm64': true
+  '@embedded-postgres/darwin-x64': true
+  '@embedded-postgres/linux-arm64': true
+  '@embedded-postgres/linux-x64': true
+  '@embedded-postgres/windows-x64': true
+  '@prisma/engines': true
+  prisma: true
+  sharp: true
+  unrs-resolver: true
+  # Телеметрия и ненужная сборка из исходников
+  '@parcel/watcher': false
+  '@scarf/scarf': false
